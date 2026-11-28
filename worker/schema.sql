@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS visitor_recent_visits (
   visitor_key TEXT PRIMARY KEY,
   country TEXT NOT NULL DEFAULT '',
   city TEXT NOT NULL DEFAULT '',
+  region TEXT,
+  client_ip TEXT,
   visited_at TEXT NOT NULL
 );
 

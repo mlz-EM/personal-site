@@ -1,5 +1,18 @@
 export const formatCount = (value) => new Intl.NumberFormat('en-US').format(value);
 
+const countries = typeof Intl.DisplayNames === 'function'
+  ? new Intl.DisplayNames(['en'], { type: 'region' })
+  : null;
+
+export const formatVisitLocation = ({ city, region, country }) => {
+  const countryName = countries && /^[A-Z]{2}$/.test(country) ? countries.of(country) : country;
+  return [
+    city === 'Unknown city' ? null : city,
+    region,
+    countryName === 'Unknown country' ? null : countryName,
+  ].filter(Boolean).join(', ') || 'Unknown location';
+};
+
 export const formatChartDate = (value) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',

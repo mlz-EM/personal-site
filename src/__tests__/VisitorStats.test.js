@@ -23,12 +23,26 @@ describe('visitor statistics requests', () => {
       json: async () => ({
         summary: { today: 1234 },
         paths: [{ path: '/about', visits: 12 }],
-        recentVisits: [{ city: 'Boston', country: 'US', visitedAt: new Date().toISOString() }],
+        recentVisits: [
+          {
+            city: 'Boston', region: 'Massachusetts', country: 'US', visitedAt: '2026-01-02',
+          },
+          {
+            city: 'Montréal', region: 'Quebec', country: 'CA', visitedAt: '2026-01-02',
+          },
+          { city: 'Chelsea', country: 'US', visitedAt: '2026-01-01' },
+          {
+            city: 'Unknown city', region: null, country: 'Unknown country', visitedAt: '2026-01-01',
+          },
+        ],
       }),
     });
     const { container } = render(<Stats />);
     expect(await screen.findByText('1,234')).toBeInTheDocument();
-    expect(screen.getByText('Boston, US')).toBeInTheDocument();
+    expect(screen.getByText('Boston, Massachusetts, United States')).toBeInTheDocument();
+    expect(screen.getByText('Montréal, Quebec, Canada')).toBeInTheDocument();
+    expect(screen.getByText('Chelsea, United States')).toBeInTheDocument();
+    expect(screen.getByText('Unknown location')).toBeInTheDocument();
     expect(screen.getByText('/about')).toBeInTheDocument();
     expect(container.querySelectorAll('.stats-summary-value')[1]).toHaveTextContent('0');
     expect(container.querySelector('.stats-chart-line')).toBeInTheDocument();

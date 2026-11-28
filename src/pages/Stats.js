@@ -3,7 +3,7 @@ import Main from '../layouts/Main';
 import PageHeader from '../components/Template/PageHeader';
 import TrendChart from '../components/Stats/TrendChart';
 import useVisitorStats from '../hooks/useVisitorStats';
-import { formatCount, formatVisitTime } from '../utils/statsFormatting';
+import { formatCount, formatVisitLocation, formatVisitTime } from '../utils/statsFormatting';
 
 const SUMMARY_ITEMS = [
   { key: 'today', label: 'Today' },
@@ -93,11 +93,11 @@ const Stats = () => {
               <div
                 className="stats-recent-row"
                 role="row"
-                key={`${visit.city}-${visit.country}-${visit.visitedAt}`}
+                key={`${visit.city}-${visit.region || ''}-${visit.country}-${visit.visitedAt}`}
               >
                 <span className="stats-location" role="cell">
                   <span className="stats-location-index">{String(index + 1).padStart(2, '0')}</span>
-                  <strong>{visit.city}, {visit.country}</strong>
+                  <strong>{formatVisitLocation(visit)}</strong>
                 </span>
                 <time role="cell" dateTime={visit.visitedAt} title={new Date(visit.visitedAt).toLocaleString()}>
                   {formatVisitTime(visit.visitedAt)}
