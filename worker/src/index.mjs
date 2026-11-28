@@ -64,56 +64,66 @@ export const normalizeVisitorKey = (value) => {
   return VISITOR_KEY_PATTERN.test(visitorKey) ? visitorKey : '';
 };
 
+const normalizeIp = (value) => {
+  const ip = (value || '').trim();
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
+    const octets = ip.split('.');
+    return octets.every((n) => String(Number(n)) === n && Number(n) <= 255) ? ip : null;
+  }
+  if (!ip.includes(':') || !/^[0-9a-f:.]+$/i.test(ip)) return null;
+  try {
+    return new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
+};
+
 const recordVisit = async (request, database, url) => {
   const latitude = Number(request.cf?.latitude);
   const longitude = Number(request.cf?.longitude);
   const country = String(request.cf?.country || '');
   const city = String(request.cf?.city || '');
+  const region = request.cf?.region || request.cf?.regionCode || null;
   const now = new Date().toISOString();
   const path = normalizePath(url.searchParams.get('path'));
   const visitorKey = normalizeVisitorKey(url.searchParams.get('visitor'))
     || crypto.randomUUID();
 
-  await database.prepare(`
-    INSERT INTO visitor_events (path, country, city, visited_at)
-    VALUES (?, ?, ?, ?)
-  `).bind(path, country, city, now).run();
-
-  await database.prepare(`
-    INSERT INTO visitor_recent_visits (visitor_key, country, city, visited_at)
-    VALUES (?, ?, ?, ?)
-    ON CONFLICT(visitor_key) DO NOTHING
-  `).bind(visitorKey, country, city, now).run();
+  const clientIp = normalizeIp(request.headers.get('CF-Connecting-IP'));
+  const writes = [
+    database.prepare(`
+      INSERT INTO visitor_events (path, country, city, visited_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(path, country, city, now),
+    database.prepare(`
+      INSERT INTO visitor_recent_visits (visitor_key, country, city, region, visited_at, client_ip)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(visitor_key) DO NOTHING
+    `).bind(visitorKey, country, city, region, now, clientIp),
+  ];
 
   if (
-    url.searchParams.get('location') !== '1'
-    || !Number.isFinite(latitude)
-    || !Number.isFinite(longitude)
-  ) return;
-
-  const roundedLatitude = roundCoordinate(latitude);
-  const roundedLongitude = roundCoordinate(longitude);
-  const locationKey = `${country}:${roundedLatitude.toFixed(2)}:${roundedLongitude.toFixed(2)}`;
-
-  await database.prepare(`
-    INSERT INTO visitor_locations (
-      location_key, latitude, longitude, country, city, first_seen, last_seen, visits
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-    ON CONFLICT(location_key) DO UPDATE SET
-      last_seen = excluded.last_seen,
-      visits = visitor_locations.visits + 1
-  `).bind(
-    locationKey,
-    roundedLatitude,
-    roundedLongitude,
-    country,
-    city,
-    now,
-    now,
-  ).run();
+    url.searchParams.get('location') === '1'
+    && Number.isFinite(latitude)
+    && Number.isFinite(longitude)
+  ) {
+    const roundedLatitude = roundCoordinate(latitude);
+    const roundedLongitude = roundCoordinate(longitude);
+    const locationKey = `${country}:${roundedLatitude.toFixed(2)}:${roundedLongitude.toFixed(2)}`;
+    writes.push(database.prepare(`
+      INSERT INTO visitor_locations (
+        location_key, latitude, longitude, country, city, first_seen, last_seen, visits
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+      ON CONFLICT(location_key) DO UPDATE SET
+        last_seen = excluded.last_seen,
+        visits = visitor_locations.visits + 1
+    `).bind(locationKey, roundedLatitude, roundedLongitude, country, city, now, now));
+  }
+  await database.batch(writes);
 };
 
-const listStats = async (database) => {
+const listStats = async (database, recentSessionExcludedIps = '') => {
+  const excludedIps = recentSessionExcludedIps.split(/[,\s]+/).map(normalizeIp).filter(Boolean);
   const [summaryResult, legacyResult, trendResult, pathsResult, recentResult] = await Promise.all([
     database.prepare(`
       SELECT
@@ -155,11 +165,12 @@ const listStats = async (database) => {
       LIMIT 3
     `).all(),
     database.prepare(`
-      SELECT city, country, visited_at
+      SELECT city, region, country, visited_at
       FROM visitor_recent_visits
+      WHERE NOT EXISTS (SELECT 1 FROM json_each(?) WHERE value = visitor_recent_visits.client_ip)
       ORDER BY visited_at DESC, visitor_key ASC
       LIMIT 10
-    `).all(),
+    `).bind(JSON.stringify(excludedIps)).all(),
   ]);
 
   const eventTotal = Number(summaryResult?.all_time) || 0;
@@ -182,6 +193,7 @@ const listStats = async (database) => {
     })),
     recentVisits: (recentResult.results || []).map((row) => ({
       city: row.city || 'Unknown city',
+      region: row.region,
       country: row.country || 'Unknown country',
       visitedAt: row.visited_at,
     })),
@@ -216,7 +228,7 @@ export default {
 
     try {
       if (isStatsRequest) {
-        const stats = await listStats(env.DB);
+        const stats = await listStats(env.DB, env.RECENT_SESSION_EXCLUDED_IPS);
         return jsonResponse(stats, 200, origin, allowedOrigins);
       }
 

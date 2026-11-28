@@ -4,6 +4,8 @@ compatibility_date = "2026-08-02"
 
 [vars]
 ALLOWED_ORIGINS = "https://mlz-em.github.io,http://localhost:3000,http://127.0.0.1:3000"
+# Optional Worker secret: RECENT_SESSION_EXCLUDED_IPS (comma-separated exact IPs).
+# An unset secret shows all sessions. Configure real addresses outside Git.
 
 [[d1_databases]]
 binding = "DB"

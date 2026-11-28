@@ -234,9 +234,7 @@
     color: _palette(fg-bold);
     font-size: 0.82rem;
     line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }
 
