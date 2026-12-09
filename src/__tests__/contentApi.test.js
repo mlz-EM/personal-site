@@ -13,6 +13,64 @@ import getFacultyJobsFeed from '../content/facultyJobsFeed';
 import buildSourceJobsFeed from '../content/sourceJobsFeed';
 import jobsDailyData from '../data/jobsDaily.json';
 
+// The feed JSON files are replaced daily by an external workflow. These tests
+// check the feed-building logic against fixed fixtures so a data push cannot
+// break CI. The shape of the real files is checked by scripts/validate-content.js.
+jest.mock('../data/jobsDaily.json', () => ({
+  header: { model: 'fixture-model', generatedAt: '2026-09-12T08:00:00-04:00', source: 'TTAP Daily Feed' },
+  items: [
+    {
+      id: 'ttap-1', title: 'TTAP role', url: 'https://example.com/ttap/1', date: '2026-09-12', fitScore: 2, isNew: true,
+    },
+    {
+      id: 'ttap-2', title: 'Older TTAP role', url: 'https://example.com/ttap/2', date: '2026-09-01', fitScore: 0, isNew: false,
+    },
+    // Same URL as an Interfolio item, to exercise de-duplication.
+    {
+      id: 'ttap-3', title: 'Shared role', url: 'https://apply.interfolio.com/1', date: '2026-09-10', fitScore: 1, isNew: false,
+    },
+  ],
+}));
+jest.mock('../data/interfolioJobsSummary.json', () => ({
+  // Producer metadata is shorter than the route label on purpose.
+  header: { model: 'fixture-model', generatedAt: '2026-09-12T08:00:00-04:00', source: 'Interfolio' },
+  items: [
+    {
+      id: 'apply-1', title: 'Shared role', url: 'https://apply.interfolio.com/1', date: '2026-09-10', fitScore: 1, isNew: false,
+    },
+    {
+      id: 'apply-2', title: 'Interfolio role', url: 'https://apply.interfolio.com/2', date: '2026-09-11', fitScore: 3, isNew: true,
+    },
+  ],
+}));
+jest.mock('../data/chronicleJobsSummary.json', () => ({
+  header: { model: 'fixture-model', generatedAt: '2026-09-12T08:00:00-04:00', source: 'Chronicle Faculty Jobs' },
+  items: [
+    {
+      id: 'jobs-1', title: 'Chronicle role', url: 'https://jobs.chronicle.com/job/1', date: '2026-09-09', fitScore: 1, isNew: false,
+    },
+  ],
+}));
+jest.mock('../data/insideHigherEdJobsSummary.json', () => ({
+  header: { model: 'fixture-model', generatedAt: '2026-09-12T08:00:00-04:00', source: 'Inside Higher Ed Faculty Jobs' },
+  items: [
+    {
+      id: 'careers-1', title: 'Inside Higher Ed role', url: 'https://careers.insidehighered.com/job/1', date: '2026-09-08', fitScore: 0, isNew: true,
+    },
+  ],
+}));
+jest.mock('../data/arXivDaily.json', () => ({
+  header: { model: 'fixture-model', generatedAt: '2026-09-12T08:00:00-04:00', source: 'arXiv Daily Feed' },
+  items: [
+    {
+      id: 'arxiv-1', title: 'New paper', url: 'https://arxiv.org/abs/2609.00001v1', date: '2026-09-12', summary: 'New.',
+    },
+    {
+      id: 'arxiv-2', title: 'Old paper', url: 'https://arxiv.org/abs/2609.00002v1', date: '2026-09-11', summary: 'Old.',
+    },
+  ],
+}));
+
 describe('content API', () => {
   it('returns projects sorted by descending date', () => {
     const projects = getProjects();
@@ -56,7 +114,7 @@ describe('content API', () => {
     const arxiv = getArxivFeed();
     expect(arxiv.items.length).toBeGreaterThan(0);
     expect(arxiv.items.every((item) => /^https?:\/\//.test(item.url))).toBe(true);
-    expect(arxiv.items.some((item) => item.metadata.isNew)).toBe(true);
+    expect(arxiv.items.map((item) => item.metadata.isNew)).toEqual([true, false]);
   });
 
   it('returns the independent Interfolio feed', () => {

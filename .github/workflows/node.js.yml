@@ -27,29 +27,18 @@ jobs:
   #     - name: Lint
   #       run: npm run lint
 
+  # The site is built and deployed from Ubuntu on the .nvmrc Node version, so CI
+  # checks exactly that. The former macOS/Windows/Node 16/18 legs only added
+  # runner-allocation failures and timeouts.
   build:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        node-version: [16.x, 18.x, 20.x]
-        # Use the Intel pool to avoid recurring macOS arm64 runner allocation failures.
-        os: [ubuntu-latest, windows-latest, macos-26-intel]
-        exclude:
-          - os: windows-latest
-            node-version: 16.x
-          - os: windows-latest
-            node-version: 18.x
-          - os: macos-26-intel
-            node-version: 16.x
-          - os: macos-26-intel
-            node-version: 18.x
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: ".nvmrc"
           cache: "npm"
       - run: npm ci
       - name: Lint

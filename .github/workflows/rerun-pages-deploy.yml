@@ -1,0 +1,43 @@
+# Re-runs the Pages deploy job when it fails for a transient GitHub-side reason
+# (artifact not yet visible, 5xx from the Pages API). Without this, a failed
+# deploy leaves the site stale until the next push.
+name: Rerun failed Pages deploy
+
+on:
+  workflow_run:
+    workflows: ["Deploy static content to Pages"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    # Up to two automatic re-runs (attempts 2 and 3), main branch only.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Re-run the deploy job if it was the one that failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        shell: bash
+        run: |
+          # A failed build (lint, bad content, render error) is not transient,
+          # so only a failed deploy job is retried.
+          failed_jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(",")')
+          echo "Failed jobs in attempt $RUN_ATTEMPT: ${failed_jobs:-none}"
+          if [[ ",$failed_jobs," != *",deploy,"* ]]; then
+            echo "The deploy job did not fail. Not re-running."
+            exit 0
+          fi
+          delay=$((RUN_ATTEMPT * 300))
+          echo "Waiting ${delay}s before re-running failed jobs of run $RUN_ID."
+          sleep "$delay"
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"

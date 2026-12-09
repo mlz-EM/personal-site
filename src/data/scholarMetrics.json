@@ -1,15 +1,15 @@
 {
   "sourceUrl": "https://scholar.google.com/citations?user=tkEx8OQAAAAJ&hl=en",
-  "updatedAt": "2026-11-28T19:29:28Z",
+  "updatedAt": "2026-12-09T04:27:38Z",
   "papersAll": null,
-  "citationsAll": 1751,
-  "citationsSince2019": 1651,
-  "hIndexAll": 19,
-  "hIndexSince2019": 19,
+  "citationsAll": 1759,
+  "citationsSince2019": 1659,
+  "hIndexAll": 18,
+  "hIndexSince2019": 18,
   "i10IndexAll": 33,
   "i10IndexSince2019": 33,
-  "status": "stale",
-  "lastAttemptAt": "2026-11-30T19:29:42Z",
-  "lastSuccessAt": "2026-11-28T19:29:28Z",
-  "lastError": "direct: HTTP Error 403: Forbidden; fallback: Could not parse metrics from fallback response."
+  "status": "ok",
+  "lastAttemptAt": "2026-12-09T04:27:38Z",
+  "lastSuccessAt": "2026-12-09T04:27:38Z",
+  "lastError": null
 }
