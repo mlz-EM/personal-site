@@ -1,8 +1,8 @@
 {
   "header": {
     "title": "Basic Info",
-    "model": "gemini-3.8-flash",
-    "generatedAt": "2026-12-13T15:04:02-05:00",
+    "model": "gemini-4-hydrogen",
+    "generatedAt": "2026-12-14T17:55:28-05:00",
     "source": "Chronicle Faculty Jobs",
     "notes": [
       "This report contains AI-filtered academic positions discovered from The Chronicle of Higher Education Jobs.",
@@ -5312,16 +5312,10 @@
       "url": "https://jobs.chronicle.com/job/38072812",
       "date": "2026-12-03",
       "location": "University of California San Diego at La Jolla, CA, US",
-      "description": "The Department of Chemical and Nano Engineering invites applications in soft matter, polymers, and advanced materials engineering.",
-      "fitScore": 2,
+      "description": "",
+      "fitScore": 0,
       "isNew": false,
-      "keywords": [
-        "soft matter",
-        "polymers",
-        "materials engineering",
-        "nanoengineering",
-        "chemical engineering"
-      ]
+      "keywords": []
     },
     {
       "id": "jobs-38072811",
