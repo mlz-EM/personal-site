@@ -63,7 +63,7 @@ jobs:
           REACT_APP_VISITOR_MAP_API_URL: ${{ vars.VISITOR_MAP_API_URL }}
       - name: Upload artifact
         id: upload
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: "build"
 
